@@ -69,3 +69,12 @@ desktop.ini
 # User Uploaded Resumes (Keep directory structure but ignore files)
 frontend/static/uploads/resumes/*
 !frontend/static/uploads/resumes/.gitkeep
+.env
+backend/.env
+*.db
+instance/
+backend/instance/
+flask.log
+flask.pid
+.pytest_cache/
+.freebuff/
