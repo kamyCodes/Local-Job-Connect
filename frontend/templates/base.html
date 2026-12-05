@@ -14,11 +14,13 @@
     </script>
     
     <!-- SEO Meta Tags -->
-    <meta name="description" content="Local Job Connect - Find premium local job opportunities in your community instantly. Discover tech, retail, and remote roles near you.">
+    <meta name="description" content="{% block meta_description %}Local Job Connect - Find premium local job opportunities in your community instantly. Discover tech, retail, and remote roles near you.{% endblock %}">
     <meta name="keywords" content="local jobs, employment, job search, hiring, careers, work near me">
-    <meta property="og:title" content="Local Job Connect">
-    <meta property="og:description" content="Find premium local job opportunities in your community instantly.">
+    <meta property="og:title" content="{% block og_title %}Local Job Connect{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Find premium local job opportunities in your community instantly.{% endblock %}">
     <meta property="og:type" content="website">
+    <!-- Canonical URL - prevents duplicate content penalties from query parameters -->
+    <link rel="canonical" href="{{ request.base_url }}">
     
     <!-- Theme Color for Mobile Browsers -->
     <meta name="theme-color" content="#1e3a8a">

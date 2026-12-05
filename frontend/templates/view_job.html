@@ -1,5 +1,8 @@
 {% extends "base.html" %}
-{% block title %}{{ job.title }} - Local Job Connect{% endblock %}
+{% block title %}{{ job.title }} at {{ job.employer.company_name }} in {{ job.city }} - Local Job Connect{% endblock %}
+{% block meta_description %}{{ job.description[:155] | striptags }}...{% endblock %}
+{% block og_title %}{{ job.title }} at {{ job.employer.company_name }} - Local Job Connect{% endblock %}
+{% block og_description %}{{ job.description[:155] | striptags }}...{% endblock %}
 {% block content %}
 <div class="container" style="padding: 40px 0;">
     <div style="max-width: 900px; margin: 0 auto;">
