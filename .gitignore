@@ -33,6 +33,7 @@ active_env/
 # Flask & Environment Secrets
 .env
 .env.*
+!.env.example
 backend/.env
 instance/
 .flaskenv
@@ -66,9 +67,16 @@ nosetests.xml
 Thumbs.db
 desktop.ini
 
-# User Uploaded Resumes (Keep directory structure but ignore files)
+# User Uploaded Files (stored in Cloudinary; legacy local folders ignored)
 frontend/static/uploads/resumes/*
 !frontend/static/uploads/resumes/.gitkeep
+frontend/static/uploads/logos/*
+
+# Runtime logs, pids and SQLite instances
+flask.log
+flask.pid
+instance/
+backend/instance/
 .env
 backend/.env
 *.db

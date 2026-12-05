@@ -39,7 +39,8 @@
 ## Technology Stack
 
 *   **Core Framework**: Python 3.12, Flask
-*   **Database & ORM**: SQLite (backed by Flask-SQLAlchemy with performant multi-column indexes on key search vectors like `email`, `city`, and `category`)
+*   **Database & ORM**: Neon Postgres in production, SQLite locally (Flask-SQLAlchemy, with performant multi-column indexes on key search vectors like `email`, `city`, and `category`)
+*   **File Storage**: Cloudinary for resumes and company logos (no local disk writes on the server)
 *   **Authentication & Security**: Flask-Login (session-based authentication) & Werkzeug Security (cryptographic password hashing)
 *   **Frontend**: Responsive HTML5 Semantic markup & custom Vanilla CSS (featuring HSL variables, fluid glassmorphism borders, and mobile responsive containers)
 
@@ -62,6 +63,7 @@ Local-Job-Connect/
 │   ├── app.py              # Application Factory (create_app() with fallback database configurations)
 │   ├── models.py           # Relational Database Models (User, Seeker, Employer, Job, Application)
 │   ├── extensions.py       # Global library instantiations (SQLAlchemy, LoginManager, Migrate)
+│   ├── cloud_storage.py    # Cloudinary upload/delete helpers for resumes and logos
 │   └── utils.py            # Haversine distance calculator, safe upload helpers
 │
 ├── frontend/
@@ -70,8 +72,13 @@ Local-Job-Connect/
 │   │   └── images/         # Premium generated stock graphic assets
 │   └── templates/          # Jinja2 templates organized by structural blueprint scopes
 │
-├── run.py                  # Console-safe entrypoint (Unicode-safe for CP1252 consoles)
-│   ├── requirements.txt    # Package dependencies
+├── api/
+│   └── index.py            # Vercel serverless entrypoint (exports the Flask app)
+│
+├── run.py                  # Console-safe local entrypoint (Unicode-safe for CP1252 consoles)
+├── create_tables.py        # One-off db.create_all() against DATABASE_URL
+├── requirements.txt        # Package dependencies (root, where Vercel reads it)
+├── vercel.json             # @vercel/python build + catch-all route
 └── README.md               # Dynamic project documentation
 ```
 
@@ -109,7 +116,31 @@ Local-Job-Connect/
     ```bash
     python run.py
     ```
-    *The application will boot up at `http://127.0.0.1:5000` with active debugger mode enabled.*
+    *The application will boot up at `http://127.0.0.1:5000` with active debugger mode enabled (debug is forced off when `VERCEL` is set).*
+
+---
+
+## Deployment (Vercel + Neon + Cloudinary)
+
+The app runs as a Python serverless function on Vercel, with Neon Postgres for data and Cloudinary for uploaded files.
+
+1.  **Environment Variables** (Vercel → Project → Settings → Environment Variables; names are listed in `.env.example`):
+
+    | Name | Purpose |
+    | --- | --- |
+    | `SECRET_KEY` | Flask session signing key |
+    | `DATABASE_URL` | Neon connection string (`postgres://` is rewritten to `postgresql://`) |
+    | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Resume and logo storage |
+    | `MAPBOX_ACCESS_TOKEN` | Optional geocoding (falls back to country centers when unset) |
+
+2.  **Create the schema** once against Neon:
+    ```bash
+    DATABASE_URL="postgresql://user:password@host/db" python create_tables.py
+    ```
+
+3.  **Deploy**: `vercel.json` builds `api/index.py` with `@vercel/python` (including `backend/**` and `frontend/**`) and routes every request to it. Schema creation never runs at import time.
+
+4.  **Sandboxing**: without Cloudinary credentials the app still boots and serves pages; uploads report a friendly "storage is not configured" message. Without `DATABASE_URL` it falls back to `instance/local_job_connect.db`.
 
 ---
 

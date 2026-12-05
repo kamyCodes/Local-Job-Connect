@@ -2,9 +2,9 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required, current_user, logout_user
 from models import User, JobPosting
 from extensions import db
+from cloud_storage import StorageError, delete_file, upload_logo
 from utils import geocode_address, clean_street_address
 from datetime import datetime
-import os
 
 main_bp = Blueprint('main', __name__)
 
@@ -174,17 +174,17 @@ def edit_profile():
                 if days_until_logo_edit > 0:
                     flash(f'You can only change your company logo once a year. You must wait {days_until_logo_edit} more days.', 'error')
                 else:
-                    ext = os.path.splitext(logo_file.filename)[1].lower()
-                    if ext not in ['.png', '.jpg', '.jpeg', '.gif', '.svg']:
-                        flash('Invalid logo format. Allowed: PNG, JPG, JPEG, GIF, SVG.', 'error')
+                    try:
+                        new_logo_url = upload_logo(logo_file, prefix=f"user{current_user.id}")
+                    except StorageError as exc:
+                        flash(str(exc), 'error')
                     else:
-                        import uuid, time
-                        unique_logo_name = f"logo_{int(time.time())}_{uuid.uuid4().hex[:8]}{ext}"
-                        logo_path = os.path.join(current_app.config['LOGO_FOLDER'], unique_logo_name)
-                        logo_file.save(logo_path)
-                        current_user.company_logo = unique_logo_name
+                        previous_logo = current_user.company_logo
+                        current_user.company_logo = new_logo_url
                         current_user.logo_updated_at = datetime.utcnow()
                         days_until_logo_edit = 365
+                        if previous_logo and previous_logo != new_logo_url:
+                            delete_file(previous_logo, resource_type='image')
         elif current_user.role == 'job_seeker':
             current_user.skills = request.form.get('skills')
             

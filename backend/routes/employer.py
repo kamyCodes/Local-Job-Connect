@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, send_from_directory, current_app, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
 from datetime import datetime
 from collections import defaultdict
@@ -371,9 +371,3 @@ def analytics():
                          active_jobs=active_jobs,
                          paused_jobs=paused_jobs,
                          archived_jobs=archived_jobs)
-
-@employer_bp.route('/uploads/resumes/<filename>')
-@login_required
-@role_required('employer')
-def download_resume(filename):
-    return send_from_directory(current_app.config['UPLOAD_FOLDER'], filename)

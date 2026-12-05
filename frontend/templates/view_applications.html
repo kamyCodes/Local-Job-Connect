@@ -207,10 +207,10 @@
                             </div>
                             <div style="display: flex; gap: 8px;">
                                 <button type="button" class="btn btn-primary" style="padding: 8px 16px; font-size: 14px;" 
-                                        onclick="document.getElementById('pdf-viewer-frame').src='{{ url_for('employer.download_resume', filename=resume.filename) }}'; document.getElementById('pdf-viewer-title').innerText='{{ resume.original_filename }}'; document.getElementById('pdf-viewer-modal').style.display='flex';">
+                                        onclick="document.getElementById('pdf-viewer-frame').src='{{ media_url(resume.filename, 'resumes') }}'; document.getElementById('pdf-viewer-title').innerText='{{ resume.original_filename }}'; document.getElementById('pdf-viewer-modal').style.display='flex';">
                                     <i class="fas fa-eye"></i> View
                                 </button>
-                                <a href="{{ url_for('employer.download_resume', filename=resume.filename) }}"
+                                <a href="{{ media_url(resume.filename, 'resumes') }}" target="_blank" rel="noopener"
                                     class="btn btn-secondary" style="padding: 8px 16px; font-size: 14px;" download>
                                     <i class="fas fa-download"></i>
                                 </a>

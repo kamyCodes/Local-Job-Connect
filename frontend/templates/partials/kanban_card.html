@@ -11,7 +11,7 @@
             <i class="fas fa-comments"></i> Chat
         </button>
         {% if item.all_resumes %}
-        <a href="{{ url_for('employer.download_resume', filename=item.all_resumes[0].filename) }}" class="kanban-card-btn" download><i class="fas fa-file-pdf"></i> Resume</a>
+        <a href="{{ media_url(item.all_resumes[0].filename, 'resumes') }}" class="kanban-card-btn" target="_blank" rel="noopener" download><i class="fas fa-file-pdf"></i> Resume</a>
         {% endif %}
     </div>
 </div>

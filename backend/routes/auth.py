@@ -1,12 +1,12 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
+from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import current_user, login_user, logout_user, login_required
 from datetime import datetime
 import os
 import re
-import uuid
 import time
 from models import User
 from extensions import db
+from cloud_storage import StorageError, upload_logo
 from utils import geocode_address, clean_street_address
 
 auth_bp = Blueprint('auth', __name__)
@@ -72,7 +72,6 @@ def register():
             errors['email'] = 'Email already registered!'
 
         # Company validation for employers
-        unique_logo_name = None
         logo_file = None
         if role == 'employer':
             company_name = request.form.get('company_name')
@@ -86,16 +85,18 @@ def register():
                 ext = os.path.splitext(logo_file.filename)[1].lower()
                 if ext not in ['.png', '.jpg', '.jpeg', '.gif', '.svg']:
                     errors['company_logo'] = 'Invalid logo format. Allowed: PNG, JPG, JPEG, GIF, SVG.'
-                else:
-                    unique_logo_name = f"logo_{int(time.time())}_{uuid.uuid4().hex[:8]}{ext}"
             
         if errors:
             return render_template('register.html', errors=errors)
         
-        # Save employer logo file if it exists
+        # Upload the employer logo to Cloudinary (nothing is written to local disk)
+        logo_url = None
         if role == 'employer' and logo_file:
-            logo_path = os.path.join(current_app.config['LOGO_FOLDER'], unique_logo_name)
-            logo_file.save(logo_path)
+            try:
+                logo_url = upload_logo(logo_file, prefix=f"user{int(time.time())}")
+            except StorageError as exc:
+                errors['company_logo'] = str(exc)
+                return render_template('register.html', errors=errors)
         
         # Clean street address to remove redundant city, state, country names
         address = clean_street_address(address, city, state, country)
@@ -134,7 +135,7 @@ def register():
         if role == 'employer':
             user.company_name = request.form.get('company_name')
             user.company_description = request.form.get('company_description')
-            user.company_logo = unique_logo_name
+            user.company_logo = logo_url
             user.logo_updated_at = datetime.utcnow()
         
         db.session.add(user)

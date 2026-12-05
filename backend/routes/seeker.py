@@ -1,10 +1,11 @@
-import os
-from flask import Blueprint, render_template, request, redirect, url_for, flash, send_from_directory, current_app
+from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
 from datetime import datetime
 from werkzeug.utils import secure_filename
 from models import JobPosting, Application, SavedJob, Resume, FraudReport
 from extensions import db, cache
+from cloud_storage import StorageError, delete_file as delete_stored_file
+from cloud_storage import upload_resume as cloud_upload_resume
 
 from sqlalchemy.orm import joinedload
 
@@ -19,7 +20,7 @@ from sqlalchemy import func
 seeker_bp = Blueprint('seeker', __name__)
 
 def allowed_file(filename):
-    ALLOWED_EXTENSIONS = {'pdf'}
+    ALLOWED_EXTENSIONS = {'pdf', 'docx'}
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 @seeker_bp.route('/job-seeker/dashboard')
@@ -237,12 +238,15 @@ def upload_resume():
     
     if file and allowed_file(file.filename):
         original_filename = secure_filename(file.filename)
-        filename = f"{current_user.id}_{datetime.utcnow().timestamp()}_{original_filename}"
-        file.save(os.path.join(current_app.config['UPLOAD_FOLDER'], filename))
-        
+        try:
+            secure_url = cloud_upload_resume(file, current_user.id)
+        except StorageError as exc:
+            flash(str(exc), 'error')
+            return redirect(url_for('seeker.job_seeker_dashboard'))
+
         resume = Resume(
             user_id=current_user.id,
-            filename=filename,
+            filename=secure_url,
             original_filename=original_filename
         )
         db.session.add(resume)
@@ -250,7 +254,7 @@ def upload_resume():
         
         flash('Resume uploaded successfully!', 'success')
     else:
-        flash('Only PDF files are allowed!', 'error')
+        flash('Only PDF and DOCX files are allowed!', 'error')
     
     return redirect(url_for('seeker.job_seeker_dashboard'))
 
@@ -264,14 +268,15 @@ def delete_resume(resume_id):
         flash('Access denied!', 'error')
         return redirect(url_for('seeker.job_seeker_dashboard'))
     
-    file_path = os.path.join(current_app.config['UPLOAD_FOLDER'], resume.filename)
-    if os.path.exists(file_path):
-        os.remove(file_path)
+    file_removed = delete_stored_file(resume.filename, resource_type='raw')
     
     db.session.delete(resume)
     db.session.commit()
     
-    flash('Resume deleted successfully!', 'success')
+    if file_removed:
+        flash('Resume deleted successfully!', 'success')
+    else:
+        flash('Resume deleted from your profile. The stored file could not be removed from cloud storage.', 'warning')
     return redirect(url_for('seeker.job_seeker_dashboard'))
 
 @seeker_bp.route('/jobs/<int:job_id>/save', methods=['POST'])

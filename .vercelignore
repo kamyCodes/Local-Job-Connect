@@ -1,0 +1,13 @@
+tests/
+instance/
+backend/instance/
+*.db
+*.sqlite
+*.sqlite3
+flask.log
+flask.pid
+.pytest_cache/
+.freebuff/
+frontend/static/uploads/
+venv/
+__pycache__/
