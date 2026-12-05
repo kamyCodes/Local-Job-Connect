@@ -43,6 +43,14 @@ def database_uri():
     if database_url.startswith('postgres://'):
         database_url = 'postgresql://' + database_url[len('postgres://'):]
 
+    # Force the psycopg2 dialect: SQLAlchemy otherwise defaults to psycopg (v3),
+    # but only psycopg2-binary is installed on Vercel. Handles "postgresql" and
+    # "postgresql+<driver>"; the result still starts with "postgresql", so the
+    # sslmode append below and the NullPool check in create_app() keep working.
+    scheme, separator, rest = database_url.partition('://')
+    if separator and scheme.startswith('postgresql'):
+        database_url = 'postgresql+psycopg2://' + rest
+
     if database_url.startswith('postgresql') and 'sslmode=' not in database_url:
         database_url += ('&' if '?' in database_url else '?') + 'sslmode=require'
 
